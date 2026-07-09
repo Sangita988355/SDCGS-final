@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Smart Decentralized Certificate System</title>
+
+  <!-- ethers v5 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+
+  <style>
+  body {
+    margin: 0;
+    font-family: "Inter", Arial, sans-serif;
+    background: radial-gradient(circle at top, #020617, #000);
+    color: #e5e7eb;
+  }
+
+  /* Top Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: linear-gradient(90deg, #0ea5e9, #0284c7);
+    padding: 14px;
+    text-align: center;
+    box-shadow: 0 4px 20px rgba(14,165,233,0.5);
+  }
+
+  .topbar button {
+    width: auto;
+    padding: 10px 28px;
+    font-size: 16px;
+    border-radius: 30px;
+    background: #020617;
+    color: #38bdf8;
+    border: 1px solid #38bdf8;
+  }
+
+  h1 {
+    text-align: center;
+    margin: 30px 0 10px;
+    color: #38bdf8;
+  }
+
+  /* Main Grid */
+  .container {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 40px;
+  padding: 50px 30px;
+  max-width: 1400px;
+  margin: auto;
+}
+
+
+  /* Card */
+ .card {
+  background: linear-gradient(180deg, #020617, #020617cc);
+  border: 1px solid rgba(56,189,248,0.6);
+  box-shadow: 0 0 18px rgba(14,165,233,0.45);
+  border-radius: 16px;
+  padding: 26px;
+  transition: all 0.35s ease;
+}
+
+.card:hover {
+  transform: translateY(-6px) scale(1.01);
+  box-shadow: 0 0 35px rgba(56,189,248,0.75);
+}
+.card h3 {
+  margin-bottom: 16px;
+  font-size: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #e5f6ff;
+}
+
+
+  input, textarea {
+  width: 100%;
+  padding: 12px 14px;
+  margin: 10px 0;
+  border-radius: 10px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(15, 23, 42, 0.9);
+  color: #e5e7eb;
+
+  box-sizing: border-box;   /* 🔥 double safety */
+}
+input:focus,
+textarea:focus {
+  outline: none;
+  border-color: #38bdf8;
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+  background: rgba(2, 6, 23, 0.95);
+}
+
+
+  textarea {
+    resize: none;
+    min-height: 70px;
+  }
+
+  button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 14px;
+  background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #020617;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(56,189,248,0.6);
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+
+  .status {
+    margin-top: 12px;
+    white-space: pre-wrap;
+    color: #22c55e;
+  }
+  .status {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  max-width: 100%;
+
+  /* 🔥 HASH FIX */
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.status.success { color: #22c55e; }
+.status.error { color: #ef4444; }
+.status.info { color: #38bdf8; }
+
+.hash {
+  font-family: monospace;
+  font-size: 13px;
+  background: rgba(56,189,248,0.08);
+  padding: 8px;
+  border-radius: 8px;
+  margin-top: 6px;
+  word-break: break-all;
+}
+
+
+
+  /* Replace Section */
+  .replace-section {
+    max-width: 1200px;
+    margin: 0 auto 60px;
+    padding: 0 40px;
+  }
+  .verify-box {
+  margin-top: 15px;
+  padding: 16px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #020617, #020617cc);
+  border: 1px solid #22c55e;
+  box-shadow: 0 0 12px rgba(34,197,94,0.3);
+}
+
+.verify-box.success {
+  border-color: #22c55e;
+}
+
+.verify-title {
+  font-size: 16px;
+  font-weight: bold;
+  color: #22c55e;
+  margin-bottom: 12px;
+}
+
+.verify-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  gap: 10px;
+}
+
+.verify-row .label {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.verify-row .value {
+  color: #e5e7eb;
+  font-size: 13px;
+  text-align: right;
+  word-break: break-all;
+}
+
+.verify-row .value.type {
+  color: #38bdf8;
+  font-weight: 600;
+}
+
+.verify-row .value.address {
+  font-family: monospace;
+  font-size: 12px;
+  color: #a5f3fc;
+}
+
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+
+<body>
+
+<div class="topbar">
+  <button onclick="connectWallet()">🔗 Connect Wallet</button>
+</div>
+
+<h1>Smart Decentralized Certificate System</h1>
+
+<div class="container">
+
+  <!-- ISSUE -->
+  <div class="card">
+    <h3>📜 Issue Certificate</h3>
+    <input id="holder" placeholder="Holder Name" />
+    <select id="templateId">
+  <option value="">Select Certificate Template</option>
+</select>
+
+    <input id="issuer" placeholder="Issuer Name" />
+    <textarea id="desc" placeholder="Description"></textarea>
+    <button onclick="issueCertificate()">Issue On-chain</button>
+    <div id="issueResult" class="status"></div>
+    <div id="copyBtn"></div>
+    <div id="qrcode" style="margin-top:20px;"></div>
+  </div>
+
+  <!-- VERIFY -->
+  <div class="card">
+    <h3>🔍 Verify Certificate</h3>
+    <input id="verifyHash" placeholder="Paste Certificate Hash" />
+    <button onclick="verifyCertificate()">Verify</button>
+    <div id="verifyResult" class="status"></div>
+  </div>
+
+  <!-- REVOKE -->
+  <div class="card">
+    <h3>🔴 Revoke Certificate</h3>
+    <input id="revokeHash" placeholder="Certificate Hash" />
+    <button onclick="revokeCertificate()">Revoke</button>
+    <div id="revokeResult" class="status"></div>
+  </div>
+
+</div>
+
+<!-- REPLACE (Full width, clean) -->
+<div class="replace-section">
+  <div class="card">
+    <h3>🔁 Replace Certificate</h3>
+    <input id="oldHash" placeholder="Old Certificate Hash" />
+    <input id="newHash" placeholder="New Certificate Hash" />
+    <input id="newType" placeholder="New Certificate Type" />
+    <button onclick="replaceCertificate()">Replace</button>
+    <div id="replaceResult" class="status"></div>
+  </div>
+</div>
+
+
+<script>
+  
+/* ========= CONFIG ========= */
+
+const CONTRACT_ADDRESS = "0x0B306BF915C4d645ff596e518fAf3F9669b97016";
+
+const CONTRACT_ABI = [
+  "function createTemplate(string,bool,bool,uint256)",
+  "function templateCount() view returns (uint256)",
+  "function templates(uint256) view returns (string,bool,bool,uint256,bool)",
+
+  "function issueCertificate(string,uint256)",
+  "function revokeCertificate(string)",
+  "function replaceCertificate(string,string)",
+
+  "function verifyCertificate(string) view returns (bool,string,address,uint256,bool,string)",
+  "function authorizedIssuers(address) view returns (bool)"
+];
+
+
+
+let provider, signer, contract;
+
+/* ========= CONNECT ========= */
+async function connectWallet() {
+  if (!window.ethereum) {
+    alert("MetaMask not installed");
+    return;
+  }
+
+  provider = new ethers.providers.Web3Provider(window.ethereum);
+  await provider.send("eth_requestAccounts", []);
+  signer = provider.getSigner();
+
+  contract = new ethers.Contract(
+    CONTRACT_ADDRESS,
+    CONTRACT_ABI,
+    signer
+  );
+
+  const userAddress = await signer.getAddress();
+  const isIssuer = await contract.authorizedIssuers(userAddress);
+
+  if (!isIssuer) {
+    alert("⚠️ You are NOT an authorized issuer.\nYou can only VERIFY certificates.");
+  } else {
+    alert("✅ Authorized Issuer Connected");
+  }
+  await loadTemplates();
+
+}
+
+
+/* ========= ISSUE ========= */
+
+async function issueCertificate() {
+  try {
+    if (!contract) {
+      alert("Connect wallet first");
+      return;
+    }
+
+    const holder = holderInput();
+    const issuer = issuerInput();
+    const desc = descInput();
+
+    // 🔥 Template dropdown থেকে value নাও
+    const templateId = document.getElementById("templateId").value;
+
+    if (!holder || !issuer || !desc || !templateId) {
+      alert("Fill all fields and select a template");
+      return;
+    }
+
+    // 🔐 Hash generation (same as before, but no certType)
+    const data = holder + issuer + desc;
+    const hash = ethers.utils.keccak256(
+      ethers.utils.toUtf8Bytes(data)
+    );
+
+    document.getElementById("issueResult").innerText =
+      "⏳ Waiting for MetaMask confirmation...";
+
+    // 🔥 Template-based issue
+    const tx = await contract.issueCertificate(hash, templateId);
+    await tx.wait();
+await fetch("http://localhost:4000/api/saveTx", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    holder,
+    issuer,
+    certHash: hash,
+    action: "ISSUE"
+  })
+});
+    document.getElementById("issueResult").innerHTML = `
+      ✅ Issued successfully!
+      <div class="hash">${hash}</div>
+    `;
+
+   
+    document.getElementById("copyBtn").innerHTML = `
+  <button onclick="copyHash('${hash}')">
+    📋 Copy Hash
+  </button>
+
+  <button onclick="downloadPDF(
+    '${holder}',
+    '${issuer}',
+    '${hash}',
+    '${desc}'
+  )">
+    📄 Download PDF
+  </button>
+`;
+      document.getElementById("qrcode").innerHTML = "";
+
+const selectedTemplate =
+  document.getElementById("templateId").options[
+    document.getElementById("templateId").selectedIndex
+  ].text;
+
+const qrData = `
+SMART CERTIFICATE
+
+Holder: ${holder}
+Issuer: ${issuer}
+Template: ${selectedTemplate}
+
+Status: VALID
+
+Hash:
+${hash}
+`;
+
+document.getElementById("qrcode").innerHTML = "";
+
+new QRCode(document.getElementById("qrcode"), {
+  text: qrData,
+  width: 180,
+  height: 180
+});
+
+  } catch (err) {
+    if (err?.error?.message?.includes("Not authorized issuer")) {
+      alert("❌ You are not an authorized issuer");
+    } else {
+      alert("❌ Transaction failed");
+    }
+    console.error(err);
+  }
+}
+
+
+/* ========= VERIFY ========= */
+async function verifyCertificate() {
+  try {
+    if (!contract) {
+      alert("Please connect wallet first!");
+      return;
+    }
+
+    const hash = document.getElementById("verifyHash").value.trim();
+    if (!hash) {
+      alert("Please paste hash");
+      return;
+    }
+
+    const result = await contract.verifyCertificate(hash);
+    await fetch("http://localhost:4000/api/logVerify", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    certHash: hash
+  })
+});
+    
+
+
+    // 🔥 STEP-5 result mapping
+    const valid = result[0];
+    const templateName = result[1];   // আগে certType ছিল
+    const issuer = result[2];
+    // 🔥 STEP-3: Non-existent certificate check
+if (issuer === ethers.constants.AddressZero) {
+  document.getElementById("verifyResult").innerText =
+    "❌ Certificate does not exist";
+  return;
+}
+
+    const issuedAt = new Date(result[3] * 1000).toLocaleString();
+    const expired = result[4];
+    const replacedBy = result[5];
+
+    // 🔥 UI logic
+    if (!valid && replacedBy === "") {
+      verifyResult.innerText = "❌ REVOKED CERTIFICATE";
+    }
+    else if (replacedBy !== "") {
+      verifyResult.innerText =
+        `🔁 CERTIFICATE REPLACED\nNew Hash:\n${replacedBy}`;
+    }
+    else {
+      verifyResult.innerHTML = `
+        <div class="verify-box success">
+          <div class="verify-title">✅ Valid Certificate</div>
+
+          <div class="verify-row">
+            <span class="label">Template</span>
+            <span class="value type">${templateName}</span>
+          </div>
+
+          <div class="verify-row">
+            <span class="label">Issuer</span>
+            <span class="value address">${issuer}</span>
+          </div>
+
+          <div class="verify-row">
+            <span class="label">Issued At</span>
+            <span class="value">${issuedAt}</span>
+          </div>
+
+          <div class="verify-row">
+            <span class="label">Status</span>
+            <span class="value">${expired ? "❌ Expired" : "🟢 Active"}</span>
+          </div>
+        </div>
+      `;
+    }
+
+  } catch (err) {
+    console.error(err);
+    document.getElementById("verifyResult").innerText =
+      "❌ Error while verifying";
+  }
+}
+
+
+/* ========= REVOKE ========= */
+async function revokeCertificate() {
+  try {
+    const hash = document.getElementById("revokeHash").value.trim();
+    if (!hash) {
+      alert("Enter certificate hash");
+      return;
+    }
+
+    const tx = await contract.revokeCertificate(hash);
+    await tx.wait();
+await fetch("http://localhost:4000/api/logRevoke", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    certHash: hash
+  })
+});
+    document.getElementById("revokeResult").innerText =
+      "❌ Certificate revoked successfully";
+  } catch (err) {
+    alert("Revoke failed (only issuer can revoke)");
+    console.error(err);
+  }
+}
+
+/* ========= REPLACE ========= */
+async function replaceCertificate() {
+  try {
+    if (!contract) {
+      alert("Connect wallet first");
+      return;
+    }
+
+    const oldH = document.getElementById("oldHash").value.trim();
+    if (!oldH) {
+      alert("Enter old certificate hash");
+      return;
+    }
+
+    // 🔥 STEP-4: Auto generate new hash
+    const newH = ethers.utils.keccak256(
+      ethers.utils.toUtf8Bytes(oldH + Date.now())
+    );
+
+    const tx = await contract.replaceCertificate(oldH, newH);
+    await tx.wait();
+await fetch("http://localhost:4000/api/logReplace", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({
+    oldHash: oldH,
+    newHash: newH
+  })
+});
+    document.getElementById("replaceResult").innerHTML =
+      `🔁 Certificate replaced successfully<br>New Hash:<br>${newH}`;
+
+  } catch (err) {
+    alert(
+      err?.error?.message ||
+      "Replace failed (issuer only or template update disabled)"
+    );
+    console.error(err);
+  }
+}
+
+
+
+ // Load templates into select box
+async function loadTemplates() {
+  const count = await contract.templateCount();
+  const select = document.getElementById("templateId");
+
+  select.innerHTML = `<option value="">Select Certificate Template</option>`;
+
+  for (let i = 1; i <= count; i++) {
+    const tpl = await contract.templates(i);
+    if (!tpl[4]) continue; // active only
+
+    const opt = document.createElement("option");
+    opt.value = i;
+    opt.textContent = tpl[0];
+    select.appendChild(opt);
+  }
+}
+
+
+
+/* ========= HELPERS ========= */
+
+function holderInput() { return document.getElementById("holder").value; }
+function ctypeInput() { return document.getElementById("ctype").value; }
+function issuerInput() { return document.getElementById("issuer").value; }
+function descInput() { return document.getElementById("desc").value; }
+
+function copyHash(hash) {
+  navigator.clipboard.writeText(hash);
+  alert("Hash copied ✅");
+}
+async function downloadPDF(holder, issuer, hash, desc) {
+
+const { jsPDF } = window.jspdf;
+
+const doc = new jsPDF({
+    orientation: "landscape",
+    unit: "mm",
+    format: "a4"
+});
+
+// ======================
+// COLORS
+// ======================
+
+const BLUE = [25,118,210];
+const DARK = [33,37,41];
+const GRAY = [110,110,110];
+const GREEN = [34,197,94];
+
+// ======================
+// WHITE BACKGROUND
+// ======================
+
+doc.setFillColor(255,255,255);
+doc.rect(0,0,297,210,"F");
+
+// ======================
+// DOUBLE BORDER
+// ======================
+
+doc.setDrawColor(...BLUE);
+doc.setLineWidth(1.5);
+doc.roundedRect(8,8,281,194,3,3);
+
+doc.setLineWidth(.4);
+doc.roundedRect(13,13,271,184,3,3);
+
+// ======================
+// HEADER
+// ======================
+
+doc.setFont("helvetica","bold");
+doc.setTextColor(...BLUE);
+
+doc.setFontSize(28);
+doc.text("UniCertChain",148,22,{align:"center"});
+
+doc.setFontSize(11);
+doc.setTextColor(...GRAY);
+
+doc.text(
+"Blockchain Certificate Network",
+148,
+29,
+{align:"center"}
+);
+
+// ======================
+// TITLE
+// ======================
+
+doc.setTextColor(...BLUE);
+
+doc.setFontSize(24);
+
+doc.text(
+"CERTIFICATE OF ACHIEVEMENT",
+148,
+46,
+{align:"center"}
+);
+
+doc.setDrawColor(...BLUE);
+doc.setLineWidth(.8);
+doc.line(70,52,226,52);
+
+// ======================
+// PRESENTED TO
+// ======================
+
+doc.setFontSize(14);
+doc.setTextColor(...GRAY);
+
+doc.text(
+"This Certificate is Proudly Presented To",
+148,
+65,
+{align:"center"}
+);
+
+// ======================
+// HOLDER NAME
+// ======================
+
+doc.setFont("times","bold");
+
+doc.setFontSize(32);
+
+doc.setTextColor(...DARK);
+
+doc.text(
+holder.toUpperCase(),
+148,
+86,
+{align:"center"}
+);
+
+doc.setDrawColor(...BLUE);
+
+doc.line(92,91,204,91);
+
+// ======================
+// DESCRIPTION
+// ======================
+
+doc.setFont("helvetica","normal");
+
+doc.setFontSize(13);
+
+doc.setTextColor(...GRAY);
+
+const description =
+`This certificate is awarded for successfully completing
+
+${desc}
+
+with outstanding performance and dedication.`;
+
+doc.text(
+description,
+148,
+106,
+{
+align:"center",
+maxWidth:150
+}
+);
+
+// ======================
+// ISSUE DATE
+// ======================
+
+const issueDate =
+new Date().toLocaleDateString();
+
+// ======================
+// CERTIFICATE DETAILS BOX
+// ======================
+
+doc.setDrawColor(190);
+doc.setLineWidth(0.6);
+
+doc.roundedRect(
+18,
+128,
+92,
+52,
+3,
+3
+);
+
+doc.setFont("helvetica","bold");
+doc.setFontSize(14);
+doc.setTextColor(...BLUE);
+
+doc.text(
+"Certificate Details",
+24,
+139
+);
+
+doc.setFont("helvetica","normal");
+doc.setFontSize(11);
+doc.setTextColor(40);
+
+// FIX 2: line spacing kome dewa hoyeche (10mm theke 8mm),
+// jate shesh line "Certificate ID" bokser bhitore thake (180 er age sesh hoy)
+doc.text(`Holder : ${holder}`,24,149);
+
+doc.text(`Issuer : ${issuer}`,24,157);
+
+doc.text(`Issue Date : ${issueDate}`,24,165);
+
+const certID = hash.substring(2,10).toUpperCase();
+
+doc.text(
+`Certificate ID : ${certID}`,
+24,
+173
+);
+// ======================
+// QR CODE CARD
+// ======================
+
+doc.setDrawColor(200);
+doc.roundedRect(210,125,55,55,2,2);
+
+doc.setFont("helvetica", "bold");
+doc.setFontSize(12);
+doc.setTextColor(...BLUE);
+
+doc.text(
+    "Blockchain Verification",
+    237,
+    120,
+    { align: "center" }
+);
+
+
+// ======================
+// QR IMAGE
+// ======================
+
+const qrCanvas = document.querySelector("#qrcode canvas");
+
+if(qrCanvas !== null){
+
+    const qrImage = qrCanvas.toDataURL("image/png");
+
+    doc.setDrawColor(200);
+
+doc.addImage(
+qrImage,
+"PNG",
+218,
+128,
+35,
+35
+);
+}
+doc.setFont("helvetica","normal");
+doc.setFontSize(9);
+doc.setTextColor(...GRAY);
+
+doc.text(
+  "Scan to Verify",
+  235,
+  168,
+  { align:"center" }
+);
+
+// ======================
+// SHORT HASH
+// ======================
+
+const shortHash =
+hash.substring(0,18) +
+"..." +
+hash.substring(hash.length - 10);
+
+doc.setFont("courier", "normal");
+doc.setFontSize(9);
+doc.setTextColor(90);
+
+doc.text(
+"Blockchain Hash",
+148,
+158,
+{ align: "center" }
+);
+
+doc.text(
+shortHash,
+148,
+164,
+{ align: "center" }
+);
+
+// ======================
+// VERIFIED BADGE
+// ======================
+
+// FIX 3: badge ke 178 theke 182-e namano hoyeche,
+// jate Certificate Details bokser (bottom = 180) sathe overlap na hoy
+doc.setFillColor(34,197,94);
+
+doc.roundedRect(
+108,
+182,
+82,
+10,
+3,
+3,
+"F"
+);
+
+doc.setFontSize(12);
+doc.setTextColor(255);
+doc.setFont("helvetica","bold");
+
+doc.text(
+"BLOCKCHAIN VERIFIED",
+149,
+189,
+{align:"center"}
+);
+
+// ======================
+// SIGNATURE
+// ======================
+
+doc.setDrawColor(120);
+doc.line(212, 182, 258, 182);
+
+// Issuer Name
+doc.setFont("helvetica", "bold");
+doc.setFontSize(11);
+doc.setTextColor(...DARK);
+
+doc.text(
+  issuer,
+  235,
+  179,
+  { align: "center" }
+);
+
+// Authorized Issuer
+doc.setFont("helvetica", "normal");
+doc.setFontSize(10);
+
+doc.text(
+  "Authorized Issuer",
+  235,
+  187,
+  { align: "center" }
+);
+
+// ======================
+// FOOTER
+// ======================
+
+
+// ======================
+// SAVE
+// ======================
+
+doc.save(`${holder}_certificate.pdf`);
+
+}
+
+</script>
+
+</body>
+</html> 

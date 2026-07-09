@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<title>Admin Login</title>
+
+<style>
+  body{
+    margin:0;
+    font-family: "Poppins", sans-serif;
+    background: linear-gradient(135deg,#6a11cb,#2575fc);
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+  }
+
+  .card{
+    width:370px;
+    padding:35px 30px;
+    background: rgba(255,255,255,0.2);
+    backdrop-filter: blur(15px);
+    border-radius:18px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+    color:white;
+    text-align:center;
+  }
+
+  h2{
+    margin-bottom:15px;
+  }
+
+  input{
+    width:100%;
+    padding:12px;
+    margin:12px 0;
+    border:none;
+    border-radius:10px;
+    outline:none;
+    font-size:15px;
+  }
+
+  button{
+    width:100%;
+    padding:12px;
+    margin-top:8px;
+    border:none;
+    border-radius:10px;
+    background:#fff;
+    color:#2575fc;
+    font-weight:bold;
+    font-size:16px;
+    cursor:pointer;
+    transition:0.3s;
+  }
+
+  button:hover{
+    background:#e3e3e3;
+  }
+
+  #msg{ margin-top:10px; }
+</style>
+</head>
+
+<body>
+<div class="card">
+  <h2>🔐 Admin Login</h2>
+
+  <input id="u" placeholder="Username (admin)" />
+  <input id="p" type="password" placeholder="Password (1234)" />
+  <button onclick="login()">Login</button>
+
+  <p id="msg"></p>
+</div>
+
+<script>
+const API = "http://localhost:4000/api";
+
+async function login(){
+  let username = document.getElementById("u").value;
+  let password = document.getElementById("p").value;
+
+  const res = await fetch(API + "/login", {
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({username,password})
+  });
+
+  const data = await res.json();
+
+  if(data.success){
+    localStorage.setItem("token", data.token);
+    window.location = "index.html";
+  } else {
+    document.getElementById("msg").innerHTML =
+      "<span style='color:#ffe6e6;font-weight:bold'>❌ Invalid login</span>";
+  }
+}
+</script>
+</body>
+</html>
