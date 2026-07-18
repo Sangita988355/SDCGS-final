@@ -463,7 +463,7 @@ async function verifyCertificate() {
 
     // 🔥 STEP-5 result mapping
     const valid = result[0];
-    const templateName = result[1];   // আগে certType ছিল
+    const templateName = result[1];   
     const issuer = result[2];
     // 🔥 STEP-3: Non-existent certificate check
 if (issuer === ethers.constants.AddressZero) {
